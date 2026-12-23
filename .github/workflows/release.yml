@@ -1,0 +1,28 @@
+name: Publicar en RubyGems
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: El tag es el de la versión
+        run: test "$GITHUB_REF_NAME" = "v$(ruby -Ilib -e 'require "sunat_emision/version"; print SunatEmision::VERSION')"
+      - run: bundle exec rspec
+      - uses: rubygems/release-gem@v1

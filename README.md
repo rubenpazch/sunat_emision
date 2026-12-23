@@ -101,7 +101,21 @@ Si SUNAT ya lo tenía, la gema recupera su constancia. **No lo envíes por otro 
 
 `AuthenticationError` (usuario, clave o token) es un `ProviderUnavailable`: el comprobante está bien y no se emitió.
 
-`emisor.check(document)` consulta uno ya enviado, y `emisor.files(document)` recupera su XML y su CDR. El ambiente beta no permite consultar.
+`emisor.check(document)` consulta uno ya enviado, y `emisor.files(document)` recupera su XML y su CDR. SUNAT solo permite consultar series que empiezan con `F`, y no en beta: de una boleta, guarda el XML y el CDR cuando llegan. Si una boleta reintentada queda como `sent` con el código 1033, SUNAT ya la tiene: confírmala en su consulta de validez.
+
+### Cuando la rechazan
+
+| Código | Qué pasó | Qué hacer |
+|---|---|---|
+| 1000 a 1999 | SUNAT no la registró | Corregir y enviar con el mismo número (`result.number_reusable?`) |
+| 2000 a 3999 | Rechazada: el número ya se usó | Corregir y emitir con un número nuevo |
+| 4000 o más | Aceptada con observaciones | Corregir en los siguientes |
+
+## Antes de pasar a producción con SUNAT directo
+
+1. Obtén el certificado digital de la empresa y regístralo en SOL («Actualización de certificado digital»).
+2. Crea un usuario secundario SOL con el perfil de envío de documentos electrónicos.
+3. Usa series que no se hayan usado en otro sistema.
 
 ## Qué no hace
 
@@ -125,6 +139,13 @@ bundle exec rspec                # sin red
 SUNAT_BETA=1 bundle exec rspec   # además envía a la beta de SUNAT
 bundle exec rubocop
 ```
+
+Para publicar una versión: cambia `version.rb` y `CHANGELOG.md`, y sube el tag `vX.Y.Z`. GitHub Actions la envía a RubyGems (Trusted Publishing, sin claves guardadas).
+
+## Referencias
+
+- [Guías y manuales de SUNAT](https://orientacion.sunat.gob.pe/11-guias-y-manuales) (manual del programador, guías XML UBL 2.1)
+- [Greenter](https://github.com/thegreenter/greenter), la biblioteca equivalente en PHP
 
 ## Licencia
 

@@ -41,6 +41,11 @@ RSpec.describe SunatEmision::Adapters::Sunat do
     expect(production.send_document(document)).to have_attributes(status: "rejected", code: "2335", message: "El documento electrónico ingresado ha sido alterado: Incorrect reference digest value", cdr: nil)
   end
 
+  it "says whether the number of a rejected receipt can be used again" do
+    http.add(*%w[1001 2335 1033].map { |code| soap_fault("soap-env:Client.#{code}", "No") }, accepted)
+    expect(Array.new(4) { production.send_document(document).number_reusable? }).to eq([ true, false, false, false ])
+  end
+
   it "does not take for issued what failed on the way" do
     http.add(soap_fault("soap-env:Server", "0100", "El sistema no puede responder"), soap_fault("soap-env:Client.0102", "Usuario o contraseña incorrectos"),
              SunatEmision::Http::Response.new(401, ""), SunatEmision::Http::Response.new(503, "<html>"), soap("<r/>"),
@@ -67,6 +72,11 @@ RSpec.describe SunatEmision::Adapters::Sunat do
       expect(http.asked.last).to include(url: described_class::CONSULT[:production], body: include("getStatusCdr", "<serieComprobante>B001</serieComprobante>"))
     end
 
+    it "stays as sent with a boleta, which SUNAT does not let ask for" do
+      http.add(repeated, status("0010", ""), status("0010", "Solo series F"))
+      expect(production.send_document(document, retrying: true)).to have_attributes(status: "sent", code: "1033", xml: be_a(String))
+    end
+
     it "stays as sent while SUNAT does not find it" do
       http.add(repeated, status("0127", "No hay constancia"), status("0011", "No existe"))
       expect(production.send_document(document, retrying: true)).to have_attributes(status: "sent", digest: be_a(String))
@@ -78,8 +88,9 @@ RSpec.describe SunatEmision::Adapters::Sunat do
       http.add(status("0127", "No hay constancia"), status(code, "Respuesta"))
       expect(production.check(document)).to have_attributes(status: expected, code: code)
     end
-    http.add(status("0127", ""), status("0010", "No se puede"))
-    expect { production.check(document) }.to raise_error(SunatEmision::ProviderUnavailable, /0010/)
+    http.add(status("0127", ""), status("0008", "RUC no inscrito"), status("0127", ""), status("0010", "Solo series F"))
+    expect { production.check(document) }.to raise_error(SunatEmision::ProviderUnavailable, /0008/)
+    expect { production.check(document) }.to raise_error(an_instance_of(SunatEmision::Error).and(having_attributes(message: /Solo series F/)))
     http.add(soap_fault("ns0:0102", "Usuario incorrecto"))
     expect { production.check(document) }.to raise_error(SunatEmision::AuthenticationError)
     expect { described_class.new(ruc: Receipts::RUC, certificate: certificate, http: http).check(document) }.to raise_error(SunatEmision::Error, /no permite consultar/)

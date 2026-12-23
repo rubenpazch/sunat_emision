@@ -19,6 +19,8 @@ module SunatEmision
       REJECTED = "0002"
       VOIDED = "0003"
       NOT_THERE = "0011"
+      # It only answers about series that start with F (manual of SUNAT, annex 2)
+      NOT_CONSULTED = %w[0009 0010].freeze
 
       # @param user [String] the secondary SOL user, without the RUC
       # @param certificate [Certificate]
@@ -49,7 +51,7 @@ module SunatEmision
         failed(document, e, signed, retrying)
       end
 
-      # Asks SUNAT for a receipt. Not in beta.
+      # Asks SUNAT for a receipt. Not in beta, and not for boletas nor their notes.
       # @return [Result]
       def check(document)
         raise Error, "Este servicio no permite consultar comprobantes" unless @consult_url
@@ -61,6 +63,7 @@ module SunatEmision
         state = consult(document, :getStatus)
         code, message = %w[statusCode statusMessage].map { |name| state.at_xpath("//#{name}")&.text }
         status = { ACCEPTED => "accepted", REJECTED => "rejected", VOIDED => "accepted", NOT_THERE => "not_found" }[code]
+        raise Error, "SUNAT no permite consultar este comprobante: #{message}" if NOT_CONSULTED.include?(code)
         raise ProviderUnavailable, "SUNAT no pudo consultarlo: #{code} #{message}" unless status
 
         Result.new(status: status, code: code, message: message)
@@ -124,12 +127,18 @@ module SunatEmision
 
       # It arrived the first time: what matters is what SUNAT answered then
       def already_there(document, fault, signed)
-        found = check(document) if @consult_url
-        found = nil if found&.not_found?
-        found ||= Result.new(status: "sent", code: fault.code, message: fault.message)
+        found = answer_of(document) || Result.new(status: "sent", code: fault.code, message: fault.message)
         found.digest ||= signed.digest
         found.xml ||= signed.xml
         found
+      end
+
+      # nil: it cannot be known now, or never (boletas)
+      def answer_of(document)
+        result = check(document) if @consult_url
+        result unless result&.not_found?
+      rescue Error
+        nil
       end
 
       def unavailable(fault)
