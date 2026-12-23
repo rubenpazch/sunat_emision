@@ -1,0 +1,12 @@
+/.bundle/
+/coverage/
+/pkg/
+/tmp/
+*.gem
+Gemfile.lock
+# Nunca certificados ni claves
+*.p12
+*.pfx
+*.pem
+*.key
+.env*
