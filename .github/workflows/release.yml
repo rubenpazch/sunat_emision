@@ -26,3 +26,5 @@ jobs:
         run: test "$GITHUB_REF_NAME" = "v$(ruby -Ilib -e 'require "sunat_emision/version"; print SunatEmision::VERSION')"
       - run: bundle exec rspec
       - uses: rubygems/release-gem@v1
+        with:
+          owner: "203216" # la cuenta de RubyGems dueña de la gema: lo pide la primera publicación
