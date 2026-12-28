@@ -70,6 +70,9 @@ datos = {
 Según el caso, además:
 
 ```ruby
+# En una línea: descuento sin IGV. `unit_value` va sin descontar; `unit_price`, `value`, `igv` y `total`, ya descontados
+discount: "10.00"
+
 # Toda factura dice cómo se paga
 payment: { terms: "cash" }
 payment: { terms: "credit", installments: [ { amount: "118.00", due_on: "2027-01-22" } ] }
@@ -121,7 +124,8 @@ Si SUNAT ya lo tenía, la gema recupera su constancia. **No lo envíes por otro 
 
 - Notas de débito, guías de remisión, retenciones y percepciones.
 - Resumen diario y comunicación de baja: las boletas se envían una por una, y se anula con nota de crédito.
-- Detracciones, exportación, operaciones gratuitas, ISC, ICBPER y descuentos.
+- Detracciones, exportación, operaciones gratuitas, ISC e ICBPER.
+- Descuentos globales (solo por línea), y descuentos por NubeFacT. En una nota de crédito, el valor unitario va ya descontado.
 - El PDF o ticket impreso.
 - Recordar series, números o plazos: eso es de tu aplicación.
 

@@ -45,6 +45,17 @@ module Receipts
       value: money(value), igv: money(total - value), total: money(total), affectation: affectation }
   end
 
+  # 118.00 less 11.80, IGV included: 100.00 less 10.00 without it
+  def discounted
+    { code: "P1", description: "Montura", unit: "NIU", quantity: 3, unit_price: "35.4000000000", unit_value: "33.3333333333", discount: "10.00",
+      value: "90.00", igv: "16.20", total: "106.20", affectation: "10" }
+  end
+
+  def with_discount(receipt)
+    totals = receipt.data["totals"].merge("taxable" => "90.00", "igv" => "16.20", "gross" => "106.20", "payable" => "106.20")
+    SunatEmision::Document.new(receipt.data.merge("lines" => [ discounted ], "totals" => totals))
+  end
+
   def advance(total, type: "03", series: "B001", number: 7, discount: "04")
     value = discount == "04" ? (BigDecimal(total) / BigDecimal("1.18")).round(2) : BigDecimal(total)
     { type: type, series: series, number: number, value: money(value), igv: money(BigDecimal(total) - value), total: money(BigDecimal(total)), discount: discount }

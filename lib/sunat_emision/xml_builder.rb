@@ -193,7 +193,8 @@ module SunatEmision
         cbc.ID index
         cbc.public_send(quantity, plain(item["quantity"]), unitCode: item["unit"])
         money(:LineExtensionAmount, item["value"])
-        cac.PricingReference { cac.AlternativeConditionPrice { money(:PriceAmount, item["unit_price"]); cbc.PriceTypeCode "01" } }
+        cac.PricingReference { cac.AlternativeConditionPrice { cbc.PriceAmount price(item["unit_price"]), currencyID: document.currency; cbc.PriceTypeCode "01" } }
+        discount(item) if document.amount(item["discount"]).positive?
         cac.TaxTotal do
           money(:TaxAmount, item["igv"])
           subtotal(Catalogs::BY_AFFECTATION.fetch(item["affectation"]), item["value"], item["igv"], line: item)
@@ -204,6 +205,24 @@ module SunatEmision
         end
         cac.Price { cbc.PriceAmount plain(item["unit_value"]), currencyID: document.currency }
       end
+    end
+
+    # Of the line, before the IGV: catalog 53, code 00
+    def discount(item)
+      base = document.amount(item["quantity"]) * document.amount(item["unit_value"])
+      cac.AllowanceCharge do
+        cbc.ChargeIndicator false
+        cbc.AllowanceChargeReasonCode "00"
+        cbc.MultiplierFactorNumeric format("%.5f", document.amount(item["discount"]) / base)
+        money(:Amount, item["discount"])
+        money(:BaseAmount, base)
+      end
+    end
+
+    # With cents, and the other decimals only if it has them
+    def price(value)
+      amount = document.amount(value)
+      amount == amount.round(2) ? format("%.2f", amount) : amount.to_s("F")
     end
 
     def money(name, amount)

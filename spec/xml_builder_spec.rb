@@ -41,6 +41,15 @@ RSpec.describe SunatEmision::XmlBuilder do
       .to eq(%w[296.61 350.00 200.00 150.00])
   end
 
+  it "takes the discount of a line off before the IGV" do
+    xml = xml_of(with_discount(document))
+    expect(%w[ChargeIndicator AllowanceChargeReasonCode MultiplierFactorNumeric Amount BaseAmount].map { |name| text(xml, "//InvoiceLine/AllowanceCharge/#{name}") })
+      .to eq(%w[false 00 0.10000 10.00 100.00])
+    expect(%w[LineExtensionAmount TaxTotal/TaxAmount PricingReference//PriceAmount Price/PriceAmount].map { |name| text(xml, "//InvoiceLine/#{name}") }).to eq(%w[90.00 16.20 35.40 33.3333333333])
+    expect(text(xml, "/Invoice/LegalMonetaryTotal/PayableAmount")).to eq("106.20")
+    expect(xml.at_xpath("//InvoiceLine/AllowanceCharge").next_element.name).to eq("TaxTotal")
+  end
+
   it "writes a credit note over what it cancels" do
     xml = xml_of(credit_note)
     expect(xml.root.name).to eq("CreditNote")

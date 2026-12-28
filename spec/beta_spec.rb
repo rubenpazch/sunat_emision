@@ -15,6 +15,7 @@ RSpec.describe "SUNAT beta", :beta do
       "boleta con anticipos" => document(lines: [ [ "350.00", "10" ] ], advances: [ advance("150.00"), advance("50.00", number: 8) ], **today),
       "boleta exonerada con anticipo" => document(lines: [ [ "350.00", "20" ] ], advances: [ advance("150.00", discount: "05") ], **today),
       "boleta ya pagada" => document(lines: [ [ "118.00", "10" ] ], advances: [ advance("118.00") ], **today),
+      "boleta con descuento" => with_discount(document(**today)), "factura con descuento" => with_discount(factura(**today)),
       "factura" => factura(**today), "factura al crédito" => factura(payment: { terms: "credit", installments: due }, **today),
       "factura con anticipo" => factura(lines: [ [ "590.00", "10" ] ], advances: [ advance("200.00", **company) ], **today),
       "nota de boleta" => credit_note(**today), "nota de boleta mixta" => credit_note(lines: mixed, **today),

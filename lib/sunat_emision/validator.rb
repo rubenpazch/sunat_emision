@@ -82,6 +82,7 @@ module SunatEmision
     def amounts_are_numbers
       totals = document[:totals] || {}
       values = document.lines.flat_map { |line| line.values_at("quantity", "unit_price", "unit_value", "value", "igv", "total") } +
+               document.lines.filter_map { |line| line["discount"] } +
                totals.values_at("payable", "gross", "igv", "igv_rate") + totals.values_at("taxable", "exempt", "unaffected", "advances").compact +
                document.advances.flat_map { |advance| advance.values_at("value", "igv", "total") } +
                document.installments.map { |installment| installment["amount"] }
@@ -94,9 +95,13 @@ module SunatEmision
       rate = document.total(:igv_rate) / 100
       document.lines.each.with_index(1) do |line, index|
         quantity, price, unit_value, value, igv, total = line.values_at("quantity", "unit_price", "unit_value", "value", "igv", "total").map { |item| document.amount(item) }
+        discount = document.amount(line["discount"])
+        before = quantity * unit_value
         taxed = line["affectation"] == "10"
+        fail_if(discount.positive? && document.credit_note?, "Una nota de crédito no lleva descuentos: su valor unitario va ya descontado (línea #{index})")
+        fail_if(discount.positive? && discount >= before, "El descuento de la línea #{index} debe ser menor que su valor")
         fail_if(!quantity.positive?, "La cantidad de la línea #{index} debe ser mayor que 0")
-        fail_if(!close?(quantity * price, total) || !close?(quantity * unit_value, value) || value + igv != total, "Los importes de la línea #{index} no cuadran")
+        fail_if(!close?(quantity * price, total) || !close?(before - discount, value) || value + igv != total, "Los importes de la línea #{index} no cuadran")
         fail_if(!close?(taxed ? value * rate : 0, igv), "El IGV de la línea #{index} no corresponde a su valor")
       end
     end
