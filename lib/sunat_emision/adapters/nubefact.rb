@@ -59,6 +59,8 @@ module SunatEmision
 
       def ready!(document)
         document.validate!
+        # Not tried yet against an account: better than a wrong receipt
+        raise InvalidDocument, [ "Los descuentos por línea todavía no se envían por NubeFacT" ] if document.lines.any? { |line| document.amount(line["discount"]).positive? }
         raise InvalidDocument, [ "El comprobante es del RUC #{document.issuer['ruc']} y la cuenta de NubeFacT es del #{@ruc}" ] if document.issuer["ruc"] != @ruc
       end
 

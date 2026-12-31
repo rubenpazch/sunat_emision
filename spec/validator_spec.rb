@@ -6,6 +6,15 @@ RSpec.describe SunatEmision::Validator do
     SunatEmision::Document.new(copy).errors
   end
 
+  it "takes a discount only if the line adds up with it, and never in a credit note" do
+    receipt = with_discount(document)
+    expect(receipt.errors).to be_empty
+    expect(errors_of(receipt) { |d| d["lines"][0]["discount"] = "9.00" }).to include(/línea 1 no cuadran/)
+    expect(errors_of(receipt) { |d| d["lines"][0]["discount"] = "100.00" }).to include(/debe ser menor/)
+    expect(errors_of(receipt) { |d| d["lines"][0]["discount"] = 10.0 }).to include(/números exactos/)
+    expect(with_discount(credit_note).errors).to include(/no lleva descuentos/)
+  end
+
   it "takes the receipts that are right" do
     receipts = [
       document, document(customer: Receipts::PERSON, lines: [ [ "900.00", "10" ] ]), document(lines: [ [ "118.00", "10" ], [ "50.00", "20" ], [ "30.00", "30" ] ]),

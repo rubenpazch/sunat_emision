@@ -46,6 +46,11 @@ RSpec.describe SunatEmision::Adapters::Nubefact do
     3.times { expect { nubefact.send_document(document) }.to raise_error(SunatEmision::ProviderUnavailable, /NubeFacT/) }
   end
 
+  it "does not send a discount, which was not tried yet" do
+    expect { nubefact.send_document(with_discount(document)) }.to raise_error(SunatEmision::InvalidDocument, /descuentos/)
+    expect(http.asked).to be_empty
+  end
+
   it "asks for a receipt" do
     http.add(accepted, error(24, "No existe"))
     expect(nubefact.check(document)).to be_accepted
